@@ -1,0 +1,33 @@
+name: Godot web
+on:
+  push:
+    branches: [godot]
+    paths: ['godot/**', '.github/workflows/godot.yml']
+permissions:
+  contents: write
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Godot
+        run: |
+          base=https://github.com/godotengine/godot/releases/download/4.3-stable
+          wget -q $base/Godot_v4.3-stable_linux.x86_64.zip $base/Godot_v4.3-stable_export_templates.tpz
+          unzip -q Godot_v4.3-stable_linux.x86_64.zip
+          unzip -q Godot_v4.3-stable_export_templates.tpz
+          mkdir -p ~/.local/share/godot/export_templates
+          mv templates ~/.local/share/godot/export_templates/4.3.stable
+      - name: Export
+        run: |
+          mkdir -p web
+          ./Godot_v4.3-stable_linux.x86_64 --headless --path godot --import
+          ./Godot_v4.3-stable_linux.x86_64 --headless --path godot --export-release Web "$PWD/web/index.html"
+          test -f web/index.wasm
+      - name: Commit build
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add web
+          git diff --cached --quiet || git commit -m "Build web preview"
+          git push
