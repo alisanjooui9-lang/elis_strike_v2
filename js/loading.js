@@ -35,3 +35,6 @@
  }
  addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[aria-label="پیام‌ها"]')){e.stopPropagation();notice()}},true);
 })();
+
+// ===== Shop: loaded from its own file =====
+document.body.appendChild(Object.assign(document.createElement('script'),{src:'js/shop.js'}));
