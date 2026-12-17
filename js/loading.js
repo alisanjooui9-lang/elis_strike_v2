@@ -38,5 +38,5 @@
  if(curView=='main')view('main');
 })();
 
-// ===== Shop: loaded from its own file =====
-document.body.appendChild(Object.assign(document.createElement('script'),{src:'js/shop.js'}));
+// ===== Shop and pack store: loaded from their own files =====
+for(const src of['js/shop.js','js/buy.js'])document.body.appendChild(Object.assign(document.createElement('script'),{src}));
