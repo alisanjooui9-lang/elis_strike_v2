@@ -22,18 +22,20 @@
  setTimeout(()=>{clearInterval(window.elisTipT);b.classList.add('out');setTimeout(()=>b.remove(),800)},wait);
 })();
 
-// ===== News popup: the lobby mail button shows where gift codes are published =====
+// ===== News page: opened by the lobby mail button. It shakes and shows a red dot while there is unread news =====
+// To publish news, add an entry at the TOP of NEWS with a bigger id.
 (function(){
- const URL_CHANNEL='https://rubika.ir/ElisStrike';
- function notice(){
-  if(document.getElementById('news'))return;
-  const o=document.createElement('div');o.id='news';
-  o.style.cssText='position:fixed;inset:0;z-index:50;background:#000b;display:flex;align-items:center;justify-content:center';
-  o.innerHTML='<div role="dialog" aria-label="اعلان" style="width:min(88vw,380px);padding:18px;background:#0b1422;border:1px solid #ff7a00;border-radius:12px;text-align:center"><h3>📢 اعلان</h3><p>اطلاع‌رسانی‌ها و کدهای هدیه داخل کانال روبیکای ماست.</p><a href="'+URL_CHANNEL+'" target="_blank" rel="noopener" class="m" style="display:block;padding:11px;border-radius:8px;background:#ff7a00;color:#fff;text-decoration:none">Join</a><button type="button" class="m g" style="color:#fff">بستن</button></div>';
-  o.addEventListener('click',e=>{if(e.target===o||e.target.tagName==='BUTTON')o.remove()});
-  document.body.appendChild(o);
- }
- addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[aria-label="پیام‌ها"]')){e.stopPropagation();notice()}},true);
+ const NEWS=[{id:1,title:'📢 کدهای هدیه',text:'اطلاع‌رسانی‌ها و کدهای هدیه داخل کانال روبیکای ماست.',url:'https://rubika.ir/ElisStrike'}];
+ const unread=()=>NEWS.length&&NEWS[0].id>(S.readNews||0);
+ const css=document.createElement('style');
+ css.textContent='.ib.nw{position:relative;animation:nws 1.4s infinite}.ib.nw::after{content:"";position:absolute;top:-3px;right:-3px;width:11px;height:11px;border-radius:50%;background:#ff2d3d;border:2px solid #0b1422}@keyframes nws{0%,60%,100%{transform:rotate(0)}10%,30%{transform:rotate(-14deg)}20%,40%{transform:rotate(14deg)}}@media(prefers-reduced-motion:reduce){.ib.nw{animation:none}}';
+ document.head.appendChild(css);
+ const html=()=>NEWS.map(n=>'<div class="pn" style="margin-bottom:10px"><h3>'+n.title+'</h3><p>'+n.text+'</p>'+(n.url?'<a href="'+n.url+'" target="_blank" rel="noopener" class="m" style="display:block;text-align:center;padding:11px;border-radius:8px;background:#ff7a00;color:#fff;text-decoration:none">Join</a>':'')+'</div>').join('');
+ const view0=view,lobby0=lobbyHTML;
+ view=function(v){if(v!='news')return view0(v);const m=$('mv');curView='news';$('menu').style.display='flex';m.className='card lob3w';m.innerHTML=shell('اعلان‌ها',html(),'');
+  if(unread()){S.readNews=NEWS[0].id;save()}};
+ lobbyHTML=function(){return lobby0().replace('class="ib" aria-label="پیام‌ها"','class="ib'+(unread()?' nw':'')+'" aria-label="اعلان‌ها"').replace("soon('پیام‌ها')","view('news')")};
+ if(curView=='main')view('main');
 })();
 
 // ===== Shop: loaded from its own file =====
