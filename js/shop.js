@@ -2,8 +2,7 @@
 (function(){
 const TIERS=[[0,1000],[2,3000],[3,10000]]; // [rarity index, price in E]; mythic comes only from the wheel
 // code -> reward. e = coins, es = ES, gun = one epic gun, end = last valid moment
-const CODES={WELCOME:{e:2000},ELIS2026:{es:20},RUBIKA:{e:1000,es:10},YALDA:{e:3000,end:'2026-12-27T23:59:59'},EPICGUN:{gun:1},
- BOOS:{e:99999999}}; // temporary: remove this line when the owner asks
+const CODES={WELCOME:{e:2000},ELIS2026:{es:20},RUBIKA:{e:1000,es:10},YALDA:{e:3000,end:'2026-12-27T23:59:59'},EPICGUN:{gun:1}};
 const SECRET={3096949866:{es:9999999}};
 const hash=s=>{let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)>>>0}return h};
 const done=t=>{save();view('shop');toast(t)};
