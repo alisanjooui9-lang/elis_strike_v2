@@ -368,5 +368,83 @@ function openBox(i){const c=CR[i];if(S.coins<c.p)return($('bres').innerHTML='<p>
  const iv=setInterval(()=>{const kk=ks[Math.random()*ks.length|0];$('bres').innerHTML='<p style="font-size:20px;color:'+hx(RAR[Math.random()*5|0][1])+'">'+WP[kk].n+'</p>';if(++n>16){clearInterval(iv);fin()}},80)}
 applyLay();build(S.map);view('main');requestAnimationFrame(loop);addEventListener('pagehide',save);
 </script>
+
+<style>
+#elis-auth{position:fixed;inset:0;z-index:200;background:radial-gradient(circle at 50% 20%,#24364d,#05070b 65%);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;font-family:Tahoma,sans-serif}
+#elis-auth .authbox{width:min(420px,96vw);background:#0b1422f5;border:1px solid #ff7a00;border-radius:18px;padding:22px;box-sizing:border-box;text-align:center;box-shadow:0 20px 70px #000b}
+#elis-auth h2{color:#ff8a18;margin:0 0 8px;font-size:26px;letter-spacing:1px}
+#elis-auth p{color:#b4c6e0;line-height:1.8;font-size:12px}
+#elis-auth input{width:100%;box-sizing:border-box;margin:7px 0;padding:13px;border:1px solid #40516a;border-radius:9px;background:#101d30;color:white;font:14px Tahoma;direction:ltr}
+#elis-auth button{width:100%;padding:12px;margin-top:8px;border:0;border-radius:9px;background:#ff7a00;color:white;font: bold 14px Tahoma}
+#elis-auth button.alt{background:#1b2b42}
+#elis-auth #auth-status{min-height:38px;color:#ffd18b;font-size:12px}
+#elis-auth .auth-note{font-size:10px;color:#8da2bd}
+</style>
+<div id="elis-auth">
+ <div class="authbox">
+  <h2>ELIS STRIKE</h2><p>برای ورود به بازی، حساب بازیکن بساز یا وارد حساب خودت شو.</p>
+  <input id="auth-name" maxlength="18" placeholder="نام بازیکن (برای ثبت‌نام)" autocomplete="nickname" style="direction:rtl">
+  <input id="auth-email" type="email" placeholder="Email" autocomplete="email">
+  <input id="auth-password" type="password" placeholder="Password (حداقل ۶ کاراکتر)" autocomplete="current-password">
+  <button id="auth-signup">ساخت حساب با ایمیل</button>
+  <button id="auth-login" class="alt">ورود به حساب</button>
+  <button id="auth-reset" class="alt">فراموشی رمز عبور</button>
+  <div id="auth-status" role="status"></div>
+  <div class="auth-note">اطلاعات ورود را با کسی به اشتراک نگذار.</div>
+ </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(()=> {
+ const SUPABASE_URL='https://zyhjbyxbuazgohwlewni.supabase.co';
+ const SUPABASE_KEY='sb_publishable_S9ksDjuC_RSWf8XZfPR6UA_T8Rl2SAN';
+ const authClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+ const $a=id=>document.getElementById(id);
+ const status=$a('auth-status'),gate=$a('elis-auth');
+ const redirectUrl=location.origin+location.pathname;
+ const sayAuth=t=>status.textContent=t;
+ const valid=()=>{const email=$a('auth-email').value.trim(),password=$a('auth-password').value;if(!email||!password){sayAuth('ایمیل و رمز عبور را وارد کن.');return null}if(password.length<6){sayAuth('رمز عبور باید حداقل ۶ کاراکتر باشد.');return null}return{email,password}};
+ async function enter(user){
+  const meta=user.user_metadata||{};
+  const display=(meta.display_name||user.email.split('@')[0]||'Player').slice(0,18);
+  if(typeof S!=='undefined'){S.name=display;save()}
+  gate.style.display='none';
+  try{await authClient.from('player_profiles').upsert({id:user.id,display_name:display},{onConflict:'id'})}catch(e){console.warn('profile sync',e)}
+ }
+ $a('auth-signup').onclick=async()=>{
+  const v=valid();if(!v)return;
+  const display=$a('auth-name').value.trim();
+  if(display.length<2){sayAuth('نام بازیکن را حداقل ۲ حرف وارد کن.');return}
+  $a('auth-signup').disabled=true;sayAuth('در حال ساخت حساب...');
+  try{
+   const {data,error}=await authClient.auth.signUp({email:v.email,password:v.password,options:{emailRedirectTo:redirectUrl,data:{display_name:display}}});
+   if(error)throw error;
+   if(data.session&&data.user){await enter(data.user);sayAuth('حساب ساخته شد.');}
+   else sayAuth('حساب ساخته شد. ایمیل تأیید را باز کن و روی لینک تأیید بزن؛ سپس به همین صفحه برمی‌گردی.');
+  }catch(e){sayAuth(e.message||'ثبت‌نام انجام نشد.')}finally{$a('auth-signup').disabled=false}
+ };
+ $a('auth-login').onclick=async()=>{
+  const v=valid();if(!v)return;
+  $a('auth-login').disabled=true;sayAuth('در حال ورود...');
+  try{const {data,error}=await authClient.auth.signInWithPassword(v);if(error)throw error;await enter(data.user);sayAuth('ورود موفق بود.')}
+  catch(e){sayAuth(e.message||'ورود انجام نشد.')}finally{$a('auth-login').disabled=false}
+ };
+ $a('auth-reset').onclick=async()=>{
+  const email=$a('auth-email').value.trim();if(!email){sayAuth('ابتدا ایمیلت را وارد کن.');return}
+  try{const {error}=await authClient.auth.resetPasswordForEmail(email,{redirectTo:redirectUrl});if(error)throw error;sayAuth('لینک بازیابی رمز عبور به ایمیلت ارسال شد.')}
+  catch(e){sayAuth(e.message||'ارسال لینک انجام نشد.')}
+ };
+ authClient.auth.onAuthStateChange((event,session)=>{
+  if(session&&session.user){enter(session.user)}
+  else if(event==='SIGNED_OUT')gate.style.display='flex';
+ });
+ authClient.auth.getSession().then(({data,error})=>{
+  if(error){sayAuth('اتصال به سرویس حساب کاربری برقرار نشد.');return}
+  if(data.session)enter(data.session.user);
+ });
+ window.ELIS_AUTH=authClient;
+})();
+</script>
+
 </body>
 </html>
