@@ -410,6 +410,44 @@ applyLay();build(S.map);view('main');requestAnimationFrame(loop);addEventListene
   if(typeof S!=='undefined'){S.name=display;save()}
   gate.style.display='none';
   try{await authClient.from('player_profiles').upsert({id:user.id,display_name:display},{onConflict:'id'})}catch(e){console.warn('profile sync',e)}
+  // Cloud save: restore the player's latest server snapshot, then sync changes.
+  try{
+   const {data:cloud,error:loadError}=await authClient.from('player_game_saves').select('save_data,updated_at').eq('player_id',user.id).maybeSingle();
+   if(loadError)throw loadError;
+   const localRaw=localStorage.getItem('elis_strike_v3');
+   if(cloud&&cloud.save_data&&typeof cloud.save_data==='object'){
+    const local=localRaw?JSON.parse(localRaw):null;
+    const cloudTime=Date.parse(cloud.updated_at||0)||0;
+    const localTime=Number(local&&local._cloudUpdatedAt)||0;
+    if(!local||cloudTime>=localTime){
+     const restored={...cloud.save_data,_cloudUpdatedAt:cloudTime};
+     localStorage.setItem('elis_strike_v3',JSON.stringify(restored));
+     if(typeof S!=='undefined'){Object.assign(S,restored);if(typeof view==='function')view('main')}
+    }
+   }else if(localRaw){
+    const first=JSON.parse(localRaw);
+    delete first._cloudUpdatedAt;
+    const {error:seedError}=await authClient.from('player_game_saves').upsert({player_id:user.id,save_data:first,updated_at:new Date().toISOString()},{onConflict:'player_id'});
+    if(seedError)throw seedError;
+   }
+  }catch(e){console.warn('cloud restore',e);sayAuth('ورود انجام شد؛ همگام‌سازی ابری فعلاً در دسترس نیست.')}
+  if(!window.__elisCloudSync){
+   let lastCloud='';
+   window.__elisCloudSync=setInterval(async()=>{
+    try{
+     const {data:{session}}=await authClient.auth.getSession();
+     if(!session||session.user.id!==user.id)return;
+     const raw=localStorage.getItem('elis_strike_v3');if(!raw||raw===lastCloud)return;
+     const snapshot=JSON.parse(raw);delete snapshot._cloudUpdatedAt;
+     const stamp=new Date().toISOString();
+     const {error}=await authClient.from('player_game_saves').upsert({player_id:user.id,save_data:snapshot,updated_at:stamp},{onConflict:'player_id'});
+     if(error)throw error;
+     snapshot._cloudUpdatedAt=Date.parse(stamp);
+     const normalized=JSON.stringify(snapshot);
+     localStorage.setItem('elis_strike_v3',normalized);lastCloud=normalized;
+    }catch(e){console.warn('cloud sync',e)}
+   },12000);
+  }
  }
  $a('auth-signup').onclick=async()=>{
   const v=valid();if(!v)return;
